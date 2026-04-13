@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 
 export default function AudioPlayer() {
   const [isPlaying, setIsPlaying] = useState(false);
@@ -6,23 +6,43 @@ export default function AudioPlayer() {
   const [showVolumeControl, setShowVolumeControl] = useState(false);
   const audioRef = useRef(null);
 
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.volume = volume;
+    }
+  }, [volume]);
+
   const togglePlay = () => {
     if (audioRef.current) {
-      if (isPlaying) {
-        audioRef.current.pause();
-      } else {
-        audioRef.current.play();
+      try {
+        if (isPlaying) {
+          audioRef.current.pause();
+          setIsPlaying(false);
+        } else {
+          audioRef.current.play().then(() => {
+            setIsPlaying(true);
+          }).catch((error) => {
+            console.error("Audio play error:", error);
+            setIsPlaying(false);
+          });
+        }
+      } catch (error) {
+        console.error("Toggle play error:", error);
       }
-      setIsPlaying(!isPlaying);
     }
   };
 
   const handleVolumeChange = (e) => {
     const newVolume = parseFloat(e.target.value);
     setVolume(newVolume);
-    if (audioRef.current) {
-      audioRef.current.volume = newVolume;
-    }
+  };
+
+  const handleAudioPlay = () => {
+    setIsPlaying(true);
+  };
+
+  const handleAudioPause = () => {
+    setIsPlaying(false);
   };
 
   return (
@@ -123,9 +143,13 @@ export default function AudioPlayer() {
       <audio
         ref={audioRef}
         loop
+        preload="metadata"
         style={{ display: "none" }}
+        onPlay={handleAudioPlay}
+        onPause={handleAudioPause}
+        onError={(e) => console.error("Audio error:", e)}
       >
-        <source src="/music/background-music.mp3" type="audio/mpeg" />
+        <source src="/portofolio/music/background-music.mp3" type="audio/mpeg" />
         Your browser does not support the audio element.
       </audio>
     </div>
